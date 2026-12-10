@@ -5,7 +5,7 @@
 ![OS](https://img.shields.io/badge/OS-Ubuntu%2024.04%20LTS-E95420)
 ![Monitoring](https://img.shields.io/badge/Monitoring-Prometheus%20%26%20Grafana-F46800)
 
-IP-АТС на базе Asterisk под управлением Ubuntu 24.04 LTS с модулем `chan_dongle` для GSM-модема, двумя внутренними SIP-абонентами, приёмом вызовов из внешней сети и звонками во внешнюю сеть, записью вызовов через FileBrowser и мониторингом в Prometheus и Grafana.
+IP-АТС на базе Asterisk под управлением Ubuntu 24.04 LTS с модулем `chan_dongle` для GSM-модема, двумя внутренними SIP-абонентами, приёмом вызовов из внешней сети и звонками во внешнюю сеть, записью и прослушиванию вызовов через FileBrowser и мониторингом в Prometheus и Grafana.
 
 ## Сетевая топология
 
