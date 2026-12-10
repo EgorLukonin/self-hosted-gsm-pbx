@@ -1,0 +1,12 @@
+.env
+*.wav
+*.mp3
+*.ogg
+*.log
+*.db
+*.sqlite*
+__pycache__/
+*.pyc
+.DS_Store
+asterisk/pjsip.conf
+monitoring/docker-compose.yml

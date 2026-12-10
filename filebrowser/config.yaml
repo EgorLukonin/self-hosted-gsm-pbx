@@ -1,0 +1,5 @@
+server:
+  cacheDir: "/home/filebrowser/data/cache"
+  sources:
+    - path: "/srv/calls"
+      name: "Call Recordings"
