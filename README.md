@@ -46,10 +46,89 @@ IP-АТС на базе Asterisk под управлением Ubuntu 24.04 LTS 
 
 ## Развёртывание
 
-### 1. Подготовка окружения
+### 1. Копирование репозитория и подготовка окружения
 
 ```bash
 git clone [https://github.com/EgorLukonin/self-hosted-gsm-pbx.git](https://github.com/EgorLukonin/self-hosted-gsm-pbx.git)
 cd self-hosted-gsm-pbx
 cp .env.example .env
 nano .env
+```
+
+### 2. Установка системных пакетов
+```bash
+sudo apt update
+sudo apt install -y asterisk asterisk-dev build-essential autoconf automake libtool gettext-base prometheus-node-exporter
+```
+
+### 3. Настройка USB-модема
+```bash
+sudo tee /etc/udev/rules.d/99-huawei-dongle.rules > /dev/null <<'EOF'
+ACTION=="add", ATTRS{idVendor}=="12d1", ATTRS{idProduct}=="1003", RUN+="/sbin/modprobe option", RUN+="/bin/sh -c 'echo 12d1 1003 > /sys/bus/usb-serial/drivers/option1/new_id'"
+KERNEL=="ttyUSB*", SUBSYSTEM=="tty", MODE="0666", OWNER="asterisk", GROUP="dialout"
+EOF
+
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+ls -l /dev/ttyUSB*
+```
+
+### 4. Сборка и установка модуля chan_dongle
+```bash
+cd ~
+git clone [https://github.com/wdoekes/asterisk-chan-dongle.git](https://github.com/wdoekes/asterisk-chan-dongle.git)
+cd asterisk-chan-dongle
+./bootstrap
+./configure --with-astversion=$(asterisk -V | awk '{print $2}')
+make
+sudo make install
+```
+
+### 5. Подготовка каталога записей звонков
+```bash
+sudo mkdir -p /var/lib/asterisk/sounds/calls
+sudo chown -R asterisk:asterisk /var/lib/asterisk/sounds/calls
+```
+
+### 6. Генерация конфигураций Asterisk
+```bash
+cd ~/self-hosted-gsm-pbx
+chmod +x scripts/render.sh
+./scripts/render.sh
+
+sudo cp asterisk/dongle.conf /etc/asterisk/dongle.conf
+sudo cp asterisk/pjsip.conf /etc/asterisk/pjsip.conf
+sudo cp asterisk/extensions.conf /etc/asterisk/extensions.conf
+sudo chown asterisk:asterisk /etc/asterisk/dongle.conf /etc/asterisk/pjsip.conf /etc/asterisk/extensions.conf
+
+sudo systemctl enable --now asterisk prometheus-node-exporter
+sudo systemctl restart asterisk
+```
+
+### 7. Запуск мониторинга
+```bash
+cd ~/self-hosted-gsm-pbx/monitoring
+docker compose up -d
+```
+
+### 8. Запуск FileBrowser
+```bash
+mkdir -p ~/filebrowser-quantum/data
+cp ~/self-hosted-gsm-pbx/filebrowser/config.yaml ~/filebrowser-quantum/data/config.yaml
+
+docker run -d \
+  --name call-recordings-quantum \
+  --restart unless-stopped \
+  -p 8085:80 \
+  -v ~/filebrowser-quantum/data:/home/filebrowser/data \
+  -v /var/lib/asterisk/sounds/calls:/srv/calls \
+  ghcr.io/gtsteffaniak/filebrowser:stable
+```
+
+### 9. Проверка работоспособности
+```bash
+systemctl status asterisk prometheus-node-exporter --no-pager
+docker ps
+sudo asterisk -rx "dongle show devices"
+sudo asterisk -rx "pjsip show endpoints"
+```
